@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "EUPL-1.2"
+repository = "https://github.com/kradalby/tsfido"
+publish = false
+
+[workspace.dependencies]
+tsfido-proto = { path = "crates/tsfido-proto" }
+
+# Without the defaults, which can run tests in child processes.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
+gpui = "0.3"
+# runtime_shaders: the Nix Apple SDK has no Metal compiler.
+# font-kit: without it macOS draws no text.
+gpui_platform = { version = "0.3", features = ["font-kit", "runtime_shaders"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+
+# The parsers read input of other machines. The Nix checks test this profile.
+[profile.release]
+overflow-checks = true
