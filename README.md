@@ -1,0 +1,176 @@
+# tsfido
+
+tsfido lets a browser on a remote Linux machine sign in with a FIDO2 security
+key that is plugged into your Mac. Requests travel over Tailscale. Every sign-in,
+every registration and every use of the PIN needs your approval on the Mac
+before it reaches the key.
+
+- `tsfidod` runs on the Linux machine and provides a virtual security key.
+- `tsfido` runs on the Mac, asks for approval and talks to the real key.
+
+The Mac connects to the Linux machine. The virtual key exists only while the
+Mac is connected and a security key is plugged in.
+
+The key has to be a USB security key that speaks FIDO2 (CTAP 2.0 or later) in
+HID reports of 64 bytes, as YubiKeys do. The app ignores keys with other report
+sizes. Keys that only speak U2F, NFC and Bluetooth do not work.
+
+- Set the PIN of the key on the Mac first. A remote browser can use the PIN, but
+  not set or change it.
+- Passkeys in a password manager are out of reach: no password manager lets
+  another program sign with them.
+
+## Tailscale policy
+
+Both machines run Tailscale. The Linux machine accepts a Mac only when the
+tailnet policy gives it the capability `kradalby.no/cap/tsfido`:
+
+```json
+{
+  "grants": [
+    {
+      "src": ["you@example.com"],
+      "dst": ["tag:dev"],
+      "ip": ["tcp:7717"],
+      "app": { "kradalby.no/cap/tsfido": [{}] }
+    }
+  ]
+}
+```
+
+`tsfidod` asks the local `tailscaled` who each connection is, at connect and
+again before every request. When the grant is removed, the key disappears.
+
+## Linux machine
+
+As a system service, with NixOS:
+
+```nix
+{
+  imports = [ inputs.tsfido.nixosModules.default ];
+
+  services.tailscale.enable = true;
+  services.tsfido.enable = true;
+  users.users.you.extraGroups = [ "tsfido" ];
+}
+```
+
+Or as a user service, with home-manager. NixOS still prepares the system. On a
+machine with users that you do not trust, use the system service: see the
+limits below.
+
+```nix
+# NixOS
+{
+  imports = [ inputs.tsfido.nixosModules.default ];
+
+  services.tailscale.enable = true;
+  services.tsfido.udev.enable = true;
+  users.users.you = {
+    extraGroups = [ "tsfido" "tsfido-uhid" ];
+    linger = true;
+  };
+}
+
+# home-manager
+{
+  imports = [ inputs.tsfido.homeManagerModules.default ];
+
+  services.tsfido.enable = true;
+}
+```
+
+- Group `tsfido` may use the virtual key. Add the users whose browsers need it.
+- Group `tsfido-uhid` may create input devices, and so type into any session
+  of the machine. Only a user that runs `tsfidod` needs it.
+- Group membership starts with the next login.
+- When the `uhid` kernel module was loaded before the rules were installed,
+  reboot or run `udevadm trigger /dev/uhid`.
+- The module opens the port on `tailscale0` only. With the NixOS firewall
+  disabled, the daemon still refuses connections that do not arrive on one of
+  the machine's Tailscale addresses.
+- systemd holds the port and starts `tsfidod` at the first connection. A change
+  of `listenAddr` takes effect with the switch and ends the connection of the
+  Mac. Until the switch has started the new socket, another user can take the
+  new port. The switch then fails for that unit.
+- `tsfidod` refuses connections from its own machine, whatever the policy says.
+
+## Mac
+
+```nix
+{
+  imports = [ inputs.tsfido.homeManagerModules.default ];
+
+  services.tsfido = {
+    enable = true;
+    hosts = [ "dev:7717" ];
+  };
+}
+```
+
+Without home-manager: `nix build .#tsfido`, open
+`result/Applications/tsfido.app`, and list the machines in
+`~/.config/tsfido/config.toml`:
+
+```toml
+hosts = ["dev:7717"]
+```
+
+The app lives in the menu bar and shows the state of each machine. The build
+is not signed. A local Nix build runs without it.
+
+## What you approve
+
+A popup names the site and the operation, for example a sign-in to
+`github.com`, and the machine that asks. One approval covers one operation on
+one site. Anything that needs a touch of the key needs its own approval.
+The Approve button works only after the popup has been visible for a second, so
+that a click meant for something else cannot approve. When the Mac sleeps, every
+request ends and every approval is forgotten.
+
+Some requests reach the key without a popup of their own, together at most 60 in
+a minute:
+
+- what kind of key it is, and whether it has a PIN,
+- how many attempts are left for the PIN, and a public key to encrypt the PIN,
+- whether the key has one of the listed credentials for the site that you just
+  approved.
+
+After you touched the key for a sign-in without a user name, the machine also
+gets the other accounts that the key has for that site.
+
+Know the limits:
+
+- The site name is a claim of the remote machine. tsfido cannot see the
+  browser there. A compromised machine can ask for any site, so read the popup.
+- The popup shows the identifier that the site registered, not the page
+  address.
+- A PIN is typed in the browser on the remote machine. That machine sees it.
+- The Mac knows a machine by its Tailscale address only. It cannot tell which
+  program there answers on the port.
+- With the user service, another user of the Linux machine can take the port
+  before the systemd instance of your user starts, and then ask for approvals
+  in the name of the machine. The system service has no such gap.
+- The Mac needs an IPv6 address from Tailscale to find its network interface.
+- One machine counts once. When `hosts` lists it under two names or addresses,
+  the second one stays offline while the first one is connected.
+- A user in group `tsfido-uhid` can act as a keyboard on the Linux machine.
+
+## Development
+
+```sh
+nix develop
+nix flake check
+```
+
+`nix flake check` runs the unit tests. On x86-64 Linux it also runs NixOS virtual
+machine tests, which cover the grant and a real Chromium against a software key.
+No check covers the menu bar app on a Mac or a real key.
+
+The Rust build wiring is in `nix/rust.nix`. It belongs in
+[kranix](https://github.com/kradalby/kranix) and moves there when a second
+Rust repository needs it.
+
+## Licence
+
+[EUPL-1.2](LICENSE)
