@@ -1,0 +1,8 @@
+# Create the virtual key: tsfidod. Also covers the device node that exists
+# before the kernel module is loaded.
+KERNEL=="uhid", SUBSYSTEM=="misc", GROUP="tsfido-uhid", MODE="0660", OPTIONS+="static_node=uhid"
+
+# Use the virtual key: browsers. A uhid device has no USB parent, so this
+# matches the HID device. Without the uaccess tag, which 70-uaccess.rules adds,
+# a login at the machine alone gives no access.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:1209:0001.*", GROUP="tsfido", MODE="0660", TAG-="uaccess"
