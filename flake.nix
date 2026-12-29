@@ -65,15 +65,17 @@
         treefmt = (inputs.treefmt-nix.lib.evalModule pkgs ./treefmt.nix).config.build;
       in
       {
-        packages =
-          lib.optionalAttrs isLinux {
-            inherit test-agent tsfidod;
-            default = tsfidod;
-          }
-          // lib.optionalAttrs isDarwin {
-            inherit tsfido;
-            default = tsfido;
-          };
+        packages = {
+          inherit test-agent;
+        }
+        // lib.optionalAttrs isLinux {
+          inherit tsfidod;
+          default = tsfidod;
+        }
+        // lib.optionalAttrs isDarwin {
+          inherit tsfido;
+          default = tsfido;
+        };
 
         formatter = treefmt.wrapper;
 
@@ -94,13 +96,13 @@
           deny = rust.rustDeny common;
           audit = rust.rustAudit common;
           formatting = treefmt.check self;
-        }
-        // lib.optionalAttrs isLinux {
           inherit test-agent;
-          tsfido-linux = tsfido;
         }
-        // lib.optionalAttrs (system == "x86_64-linux") (
-          import ./nix/tests {
+        // lib.optionalAttrs isLinux (
+          {
+            tsfido-linux = tsfido;
+          }
+          // import ./nix/tests {
             inherit pkgs inputs test-agent;
             nixosModule = self.nixosModules.default;
             homeManagerModule = self.homeManagerModules.default;
