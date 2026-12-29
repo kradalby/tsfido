@@ -1,0 +1,7 @@
+# Create the virtual key: tsfidod. Also covers the device node that exists
+# before the kernel module is loaded.
+KERNEL=="uhid", SUBSYSTEM=="misc", GROUP="tsfido-uhid", MODE="0660", OPTIONS+="static_node=uhid"
+
+# Real USB devices can share this test ID. Only match keys created through uhid.
+# Remove the uaccess tag so a local login alone gives no access.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", DEVPATH=="/devices/virtual/misc/uhid/*", KERNELS=="0003:1209:0001.*", GROUP="tsfido", MODE="0660", TAG-="uaccess"
