@@ -1,0 +1,54 @@
+[package]
+name = "tsfido-agent"
+description = "Agent logic of tsfido, independent of the platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+test-support = []
+# The software security key and its cryptography, which the macOS app must not
+# contain.
+test-agent = ["dep:aes", "dep:cbc", "dep:hmac", "dep:p256", "dep:sha2"]
+
+[[bin]]
+name = "test-agent"
+required-features = ["test-agent"]
+
+[[test]]
+name = "agent"
+required-features = ["test-agent"]
+
+[dependencies]
+getrandom = "0.4"
+log = "0.4"
+rustix = { version = "1.1", default-features = false, features = [
+  "std",
+  "time",
+] }
+serde = { version = "1", features = ["derive"] }
+socket2 = { version = "0.6", features = ["all"] }
+toml = { version = "1.2", default-features = false, features = [
+  "parse",
+  "serde",
+  "std",
+] }
+tsfido-proto.workspace = true
+
+aes = { version = "0.9", optional = true }
+cbc = { version = "0.2", optional = true, features = ["alloc"] }
+hmac = { version = "0.13", optional = true }
+p256 = { version = "0.14", optional = true, default-features = false, features = [
+  "ecdh",
+  "ecdsa",
+  "getrandom",
+] }
+sha2 = { version = "0.11", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+if-addrs = "0.16"
+
+[lints]
+workspace = true
