@@ -20,6 +20,9 @@ vmTest {
       ];
     };
     home-manager.useGlobalPkgs = true;
+    # Else the activation after the reboot runs nix-env, which wants
+    # derivations that the store of a test machine lacks, and fails.
+    home-manager.useUserPackages = true;
     home-manager.users.carol = {
       imports = [ homeManagerModule ];
       services.tsfido.enable = true;
