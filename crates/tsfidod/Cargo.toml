@@ -1,0 +1,18 @@
+[package]
+name = "tsfidod"
+description = "Virtual FIDO2 security key backed by a key on another machine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+signal-hook = "0.4"
+socket2 = { version = "0.6", features = ["all"] }
+tsfido-proto.workspace = true
+
+[lints]
+workspace = true

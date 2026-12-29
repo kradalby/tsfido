@@ -1,0 +1,35 @@
+[tack]
+type = "flake"
+recomposable = true
+
+[shorturls]
+gh = "github:{path}"
+
+# Every nested input with these names shares our pin.
+[all_follow]
+nixpkgs = "nixpkgs"
+flake-utils = "flake-utils"
+systems = "flake-utils/systems"
+
+[inputs.nixpkgs]
+url = "gh:NixOS/nixpkgs/nixpkgs-unstable"
+
+[inputs.flake-utils]
+url = "gh:numtide/flake-utils"
+
+[inputs.crane]
+url = "gh:ipetkov/crane"
+
+[inputs.treefmt-nix]
+url = "gh:numtide/treefmt-nix"
+
+[inputs.advisory-db]
+url = "gh:rustsec/advisory-db"
+type = "fetch"
+
+# Control plane for the VM tests (nixosModules.testkit).
+[inputs.headscale]
+url = "gh:juanfont/headscale"
+
+[inputs.home-manager]
+url = "gh:nix-community/home-manager"
