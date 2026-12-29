@@ -1,5 +1,0 @@
-# Linux on x86_64 only: this garnix instance has no macOS builder, and its only
-# aarch64 builder runs one job at a time.
-builds:
-  include:
-    - "*.x86_64-linux.*"

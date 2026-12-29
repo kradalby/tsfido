@@ -1,4 +1,5 @@
-# The checks of the modules. The VM tests run on x86_64-linux.
+# The checks of the modules. The VM tests need KVM, which only the x86_64
+# builders have.
 {
   pkgs,
   inputs,
@@ -23,6 +24,8 @@ in
       ;
     inherit (inputs) nixpkgs;
   };
+}
+// pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {
   grant = import ./grant.nix { inherit pkgs vmTest; };
   ceremony = import ./ceremony.nix { inherit pkgs vmTest; };
   user-mode = import ./user-mode.nix { inherit vmTest homeManager homeManagerModule; };
