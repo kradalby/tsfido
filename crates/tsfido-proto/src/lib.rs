@@ -6,6 +6,8 @@
 
 pub mod cbor;
 pub mod ctap2;
+pub mod ctaphid;
+pub mod wire;
 
 /// Port the daemon listens on and the agent dials, unless configured.
 pub const DEFAULT_PORT: u16 = 7717;
